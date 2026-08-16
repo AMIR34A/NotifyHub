@@ -3,8 +3,9 @@
 public enum Status : byte
 {
     InQueue = 0,
-    Sent = 1,
-    Delivered = 2,
-    Retry = 3,
-    Failed = 4
+    Processing = 1,
+    Sent = 2,
+    Delivered = 3,
+    Retry = 4,
+    Failed = 5
 }
