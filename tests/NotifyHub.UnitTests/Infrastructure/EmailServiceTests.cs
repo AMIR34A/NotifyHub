@@ -123,10 +123,10 @@ public class EmailServiceTests
             .Returns(() => new EmailPayload("Receiver", "Subject"));
 
         // Act
-        bool result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
+        var result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
 
         // Assert
-        result.Should().BeFalse();
+        result.Succeed.Should().BeFalse();
         _emailServiceProviderMock.Verify(p => p.SendAsync(It.IsAny<string>(),
             It.IsAny<string>(),
             It.IsAny<string>(),
@@ -146,10 +146,10 @@ public class EmailServiceTests
             .Returns(() => new EmailPayload("Receiver", "Subject"));
 
         // Act
-        bool result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
+        var result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
+        result.Succeed.Should().BeTrue();
         _emailServiceProviderMock.Verify(p => p.SendAsync(It.IsAny<string>(),
              It.IsAny<string>(),
              It.IsAny<string>(),

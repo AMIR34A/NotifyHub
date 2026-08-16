@@ -105,10 +105,10 @@ public class SmsServiceTests
             .Returns(() => new SmsPayload("Receiver"));
 
         // Act
-        bool result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
+        var result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
 
         // Assert
-        result.Should().BeFalse();
+        result.Succeed.Should().BeFalse();
         _smsServiceProviderMock.Verify(p => p.SendAsync(It.IsAny<string>(),
             It.IsAny<string>(),
             It.IsAny<CancellationToken>()), Times.Once);
@@ -126,10 +126,10 @@ public class SmsServiceTests
             .Returns(() => new SmsPayload("Receiver"));
 
         // Act
-        bool result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
+        var result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
+        result.Succeed.Should().BeTrue();
         _smsServiceProviderMock.Verify(p => p.SendAsync(It.IsAny<string>(),
              It.IsAny<string>(),
              It.IsAny<CancellationToken>()), Times.Once);
