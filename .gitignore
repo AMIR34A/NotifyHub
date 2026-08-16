@@ -366,3 +366,6 @@ FodyWeavers.xsd
 
 # Docker
 envs
+
+# EF
+Migrations
