@@ -21,24 +21,16 @@ public class KavenegarProvider : ISmsProvider
 
     public async Task<IOperationResult> SendAsync(string receiver, string message, CancellationToken cancellationToken)
     {
-        try
+        return await Task.Run(() =>
         {
-            return await Task.Run(() =>
-            {
-                var result = _kavenegarApi.Send(_kavenegarOptions.Sender, receiver, message);
+            var result = _kavenegarApi.Send(_kavenegarOptions.Sender, receiver, message);
 
-                if (result is not null && result.Status == 1)
-                    return OperationResult.Succuss();
+            if (result is not null && result.Status == 1)
+                return OperationResult.Succuss();
 
-                return OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(KavenegarProvider)} Service"]);
-
-            }, cancellationToken).ConfigureAwait(false);
-
-        }
-        catch
-        {
             return OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(KavenegarProvider)} Service"]);
-        }
+
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     public Task Inquiry()

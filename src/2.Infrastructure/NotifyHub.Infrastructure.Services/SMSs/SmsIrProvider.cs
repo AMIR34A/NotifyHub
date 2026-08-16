@@ -21,24 +21,17 @@ public class SmsIrProvider : ISmsProvider
 
     public async Task<IOperationResult> SendAsync(string receiver, string message, CancellationToken cancellationToken)
     {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
-            var result = await _smsIr.BulkSendAsync(_smsIrOptions.LineNumber, message, [receiver])
-                                                        .ConfigureAwait(false);
+        var result = await _smsIr.BulkSendAsync(_smsIrOptions.LineNumber, message, [receiver])
+                                                    .ConfigureAwait(false);
 
-            cancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
-            if (result is not null && result.Status == 1)
-                return OperationResult.Succuss();
+        if (result is not null && result.Status == 1)
+            return OperationResult.Succuss();
 
-            return OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(SmsIrProvider)} Service"]);
-        }
-        catch
-        {
-            return OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(SmsIrProvider)} Service"]);
-        }
+        return OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(SmsIrProvider)} Service"]);
     }
 
     public Task Inquiry()

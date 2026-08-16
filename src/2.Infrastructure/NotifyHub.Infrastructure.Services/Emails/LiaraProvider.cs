@@ -14,19 +14,12 @@ public class LiaraEmailService(IOptions<AppSettings> options) : IEmailProvider
 
     public async Task<IOperationResult> SendAsync(string receiver, string subject, string body, CancellationToken cancellationToken)
     {
-        try
-        {
-            await Email.From(_emailOptions.DefaultEmailAddress)
-                       .To(receiver)
-                       .Subject(subject)
-                       .PlaintextAlternativeBody(body)
-                       .SendAsync(cancellationToken);
+        var response = await Email.From(_emailOptions.DefaultEmailAddress)
+                     .To(receiver)
+                     .Subject(subject)
+                     .PlaintextAlternativeBody(body)
+                     .SendAsync(cancellationToken);
 
-            return OperationResult.Succuss();
-        }
-        catch
-        {
-            return OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(LiaraEmailService)} Service"]);
-        }
+        return response is not null && response.Successful ? OperationResult.Succuss() : OperationResult.Fail(ErrorType.Unexpected, [$"Failed on {nameof(LiaraEmailService)} Service"]);
     }
 }

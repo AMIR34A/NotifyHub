@@ -5,6 +5,7 @@ using NotifyHub.Core.Domain.Notifications;
 using NotifyHub.Shared.Utility.Exceptions;
 using NotifyHub.Shared.Utility.Guards;
 using NotifyHub.Shared.Utility.Guards.GuardClauses;
+using NotifyHub.Shared.Utility.Results;
 
 namespace NotifyHub.Infrastructure.Services.SMSs;
 
@@ -13,25 +14,36 @@ public class SmsService(IEnumerable<ISmsProvider> smsProviders,
 {
     public Channel Channel => Channel.Sms;
 
-    public async Task<bool> SendAsync(string message, string payload, CancellationToken cancellationToken)
+    public async Task<IOperationResult> SendAsync(string message, string payload, CancellationToken cancellationToken)
     {
-        Guard.ThrowExceptionIf.Empty(payload, new ServiceException(Error.Failure()));
-        Guard.ThrowExceptionIf.Empty(message, new ServiceException(Error.Failure()));
-
-        SmsPayload? smsPayload = jsonSerializer.Deserialize<SmsPayload>(payload);
-
-        Guard.ThrowExceptionIf.Null(smsPayload, new ServiceException(Error.Failure()));
-        Guard.ThrowExceptionIf.Empty(smsPayload!.Receiver, new ServiceException(Error.Failure()));
-
-        foreach (var smsProvider in smsProviders)
+        try
         {
-            var result = await smsProvider.SendAsync(smsPayload.Receiver, message, cancellationToken);
+            Guard.ThrowExceptionIf.Empty(payload, new ServiceException(Error.Failure()));
+            Guard.ThrowExceptionIf.Empty(message, new ServiceException(Error.Failure()));
 
-            if (result.Succeed)
-                return true;
+            SmsPayload? smsPayload = jsonSerializer.Deserialize<SmsPayload>(payload);
+
+            Guard.ThrowExceptionIf.Null(smsPayload, new ServiceException(Error.Failure()));
+            Guard.ThrowExceptionIf.Empty(smsPayload!.Receiver, new ServiceException(Error.Failure()));
+
+            foreach (var smsProvider in smsProviders)
+            {
+                var result = await smsProvider.SendAsync(smsPayload.Receiver, message, cancellationToken);
+
+                if (result.Succeed)
+                    return OperationResult.Succuss();
+            }
+        }
+        catch (BaseException ex)
+        {
+            return OperationResult.Fail(ErrorType.Validation, [ex.Message]);
+        }
+        catch (Exception ex)
+        {
+            return OperationResult.Fail(ErrorType.Unexpected, [ex.Message]);
         }
 
-        return false;
+        return OperationResult.Fail(ErrorType.Failure, []);
     }
 }
 
