@@ -11,17 +11,40 @@ public class NotificationRepository : BaseRepository<Notification, NotifyHubDbCo
     {
     }
 
-    public async Task<IEnumerable<Notification>> GetUnprocessedNotifications(int size, CancellationToken cancellationToken) => await _dbContext.Notifications
-        .Where(n => n.Status == Status.InQueue)
-        .Take(size)
-        .Include(n => n.Message)
-        .Include(n => n.Parameters)
-        .ToListAsync(cancellationToken);
+    public async Task<IEnumerable<Notification>> GetUnprocessedNotifications(int size, CancellationToken cancellationToken)
+    {
+        var claimedIds = await _dbContext.Database
+            .SqlQuery<Guid>($@"
+                UPDATE TOP ({size}) n
+                SET n.Status = {Enum.GetName(Status.Processing)},
+                    n.ClaimedBy = {$"{Environment.MachineName} - {Environment.ProcessId}"}
+                OUTPUT inserted.Id
+                FROM Notifications n WITH (READPAST)
+                WHERE n.Status = {Enum.GetName(Status.InQueue)}").ToListAsync();
 
-    public async Task<IEnumerable<Notification>> GetNotificationsWithRetryStatus(int size, CancellationToken cancellationToken) => await _dbContext.Notifications
-        .Where(n => n.Status == Status.Retry && n.RetryCount < Notification.MaxRetryCount)
-        .Take(size)
-        .Include(n => n.Message)
-        .Include(n => n.Parameters)
-        .ToListAsync(cancellationToken);
+        return await (from notification in _dbContext.Notifications
+                      join id in claimedIds on notification.Id equals id
+                      select notification)
+                      .Include(n => n.Parameters)
+                      .ToListAsync(cancellationToken);
+
+    }
+
+    public async Task<IEnumerable<Notification>> GetNotificationsWithRetryStatus(int size, CancellationToken cancellationToken)
+    {
+        var claimedIds = await _dbContext.Database
+            .SqlQuery<Guid>($@"
+                UPDATE TOP ({size}) n
+                SET n.Status = {Enum.GetName(Status.Processing)},
+                    n.ClaimedBy = {$"{Environment.MachineName} - {Environment.ProcessId}"}
+                OUTPUT inserted.Id
+                FROM Notifications n WITH (READPAST)
+                WHERE n.Status = {Enum.GetName(Status.Retry)}").ToListAsync();
+
+        return await (from notification in _dbContext.Notifications
+                      join id in claimedIds on notification.Id equals id
+                      select notification)
+                      .Include(n => n.Parameters)
+                      .ToListAsync(cancellationToken);
+    }
 }
