@@ -112,7 +112,7 @@ public abstract class RabbitMqConsumer<TEvent> : BackgroundService
 
                 Guid messageId;
                 if (!Guid.TryParse(ea.BasicProperties.MessageId, out messageId))
-                    messageId = Guid.NewGuid();
+                    messageId = Guid.CreateVersion7();
 
                 await HandleAsync(messageId, message, stoppingToken);
 

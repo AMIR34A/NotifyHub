@@ -13,11 +13,11 @@ public sealed class RabbitMqConnectionManager : IAsyncDisposable
     private IConnection? _connection;
 
     public RabbitMqConnectionManager(
-        IOptions<RabbitMqOptions> options,
+        IOptions<AppSettings> options,
         ILogger<RabbitMqConnectionManager> logger)
     {
         _logger = logger;
-        var opt = options.Value;
+        var opt = options.Value.MessageBrokers.RabbitMQ;
 
         _factory = new ConnectionFactory
         {
