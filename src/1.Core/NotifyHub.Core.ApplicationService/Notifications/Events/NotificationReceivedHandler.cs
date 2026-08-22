@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NotifyHub.Core.Contracts.Services;
 using NotifyHub.Core.Domain.Notifications;
@@ -9,18 +10,23 @@ namespace NotifyHub.Core.ApplicationService.Notifications.Events;
 
 internal class NotificationReceivedHandler : RabbitMqConsumer<NotificationReceived>
 {
-    private readonly IMediator _mediator;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
 
-    public NotificationReceivedHandler(IMediator mediator,
+    public NotificationReceivedHandler(IServiceScopeFactory serviceScopeFactory,
         RabbitMqConnectionManager connectionManager,
         IJsonSerializerService jsonSerializerService,
         ILogger<NotificationReceivedHandler> logger) : base(connectionManager, jsonSerializerService, logger)
     {
-        _mediator = mediator;
+        _serviceScopeFactory = serviceScopeFactory;
     }
 
     protected async override Task HandleAsync(Guid messageId, NotificationReceived message, CancellationToken cancellationToken)
     {
+        await using var scope = _serviceScopeFactory.CreateAsyncScope();
+
+        var mediator = scope.ServiceProvider
+            .GetRequiredService<IMediator>();
+
         var command = new CreateNotificationCommand(messageId,
             message.Channel,
             message.Message,
@@ -28,6 +34,6 @@ internal class NotificationReceivedHandler : RabbitMqConsumer<NotificationReceiv
             message.Data,
             message.RequestedBy);
 
-        await _mediator.Send(command, cancellationToken);
+        await mediator.Send(command, cancellationToken);
     }
 }
