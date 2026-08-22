@@ -64,7 +64,14 @@ public class Notification : AggregateRoot<Guid>
         if (!Message.NeedsParameters)
             return Message.Value;
 
-        return string.Format(Message.Value, Parameters);
+        var values = Parameters?.OrderBy(p => p.Order)
+            .Select(p => p.Value)
+            .ToArray();
+
+        if (values is null || values.Length == 0)
+            return string.Empty;
+
+        return string.Format(Message.Value, values);
     }
 
     public void Sent() => Status = Status.Sent;
