@@ -26,6 +26,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.OwnsOne(entity => entity.Message, templateBuilder =>
         {
             templateBuilder.Property(entity => entity.Value)
+                           .HasColumnName("Message")
                            .IsRequired()
                            .HasMaxLength(1500)
                            .IsUnicode();
@@ -60,5 +61,9 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(entity => entity.RetryCount)
                .HasDefaultValue(0)
                .IsRequired();
+
+        builder.Property<string>("ClaimedBy")
+               .HasMaxLength(100)
+               .IsUnicode(false);
     }
 }
