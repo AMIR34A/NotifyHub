@@ -27,7 +27,6 @@ public class NotificationRepository : BaseRepository<Notification, NotifyHubDbCo
                       select notification)
                       .Include(n => n.Parameters)
                       .ToListAsync(cancellationToken);
-
     }
 
     public async Task<IEnumerable<Notification>> GetNotificationsWithRetryStatus(int size, CancellationToken cancellationToken)
