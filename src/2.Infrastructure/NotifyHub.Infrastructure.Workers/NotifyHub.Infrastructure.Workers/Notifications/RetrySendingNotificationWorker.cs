@@ -1,39 +1,60 @@
 ﻿using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using NotifyHub.Core.Contracts.Data.Notifications;
 using NotifyHub.Core.Contracts.Factory;
 using NotifyHub.Core.Domain.Notifications;
 using NotifyHub.Core.RequestResponse.Notifications.Queries.GetNotificationsWithRetryStatus;
-using Polly;
+using NotifyHub.Shared.Utility.Exceptions;
 
 namespace NotifyHub.Infrastructure.Workers.Notifications;
 
-internal class RetrySendingNotificationWorker(INotificationSenderFactory senderFactory,
-    INotificationRepository notificationRepository,
-    IMediator mediator,
-    ResiliencePipeline pipeline) : BackgroundService
+internal class RetrySendingNotificationWorker : BackgroundService
 {
+    private readonly INotificationSenderFactory _senderFactory;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly ILogger<RetrySendingNotificationWorker> _logger;
+
+    public RetrySendingNotificationWorker(INotificationSenderFactory senderFactory,
+        IServiceScopeFactory serviceScopeFactory,
+        ILogger<RetrySendingNotificationWorker> logger)
+    {
+        _senderFactory = senderFactory;
+        _serviceScopeFactory = serviceScopeFactory;
+        _logger = logger;
+    }
+
     protected async override Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        _logger.LogInformation("Processing Notifications started on {workerName} worker", nameof(RetrySendingNotificationWorker));
+
         while (!stoppingToken.IsCancellationRequested)
         {
-            var query = new GetNotificationsWithRetryStatusQuery();
-            var notificationsWithRetryStatus = await mediator.Send(query, stoppingToken);
-
-            await pipeline.ExecuteAsync(async (cancellationToken) =>
+            try
             {
+                await using var scope = _serviceScopeFactory.CreateAsyncScope();
+
+                var notificationRepository = scope.ServiceProvider
+                    .GetRequiredService<INotificationRepository>();
+                var mediator = scope.ServiceProvider
+                    .GetRequiredService<IMediator>();
+
+                var query = new GetNotificationsWithRetryStatusQuery();
+                var notificationsWithRetryStatus = await mediator.Send(query, stoppingToken);
+
                 foreach (var notification in notificationsWithRetryStatus)
                 {
-                    var sender = senderFactory.CreateAsync(notification.Channel);
-                    bool isSuccessful = await sender.SendAsync(notification.GetPreparedMessage(),
+                    var sender = _senderFactory.CreateAsync(notification.Channel);
+                    var result = await sender.SendAsync(notification.GetPreparedMessage(),
                         notification.Data,
-                        cancellationToken);
+                        stoppingToken);
 
-                    if (isSuccessful)
+                    if (result.Succeed)
                         notification.Sent();
                     else
                     {
-                        if (notification.RetryCount == Notification.MaxRetryCount)
+                        if (result.ErrorType == ErrorType.Validation || notification.RetryCount == Notification.MaxRetryCount)
                         {
                             notification.Failed();
                             continue;
@@ -42,10 +63,21 @@ internal class RetrySendingNotificationWorker(INotificationSenderFactory senderF
                         notification.IncreaseRetryCount();
                     }
                 }
-            }, stoppingToken);
 
-            await notificationRepository.CommitAsync();
-            await Task.Delay(TimeSpan.FromSeconds(10));
+                await notificationRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Throwed an exception on {workerName} worker with message: {message}", nameof(RetrySendingNotificationWorker), ex.Message);
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
         }
+    }
+
+    public override Task StopAsync(CancellationToken cancellationToken)
+    {
+        _logger.LogInformation("Processing Notifications Stopped on {workerName} worker", nameof(RetrySendingNotificationWorker));
+        return base.StopAsync(cancellationToken);
     }
 }
