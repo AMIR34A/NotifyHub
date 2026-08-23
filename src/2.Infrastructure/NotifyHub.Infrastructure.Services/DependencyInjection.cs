@@ -8,6 +8,7 @@ using NotifyHub.Core.Contracts.Factory;
 using NotifyHub.Core.Contracts.Services;
 using NotifyHub.Infrastructure.Services.Emails;
 using NotifyHub.Infrastructure.Services.Factory;
+using NotifyHub.Infrastructure.Services.Json;
 using NotifyHub.Infrastructure.Services.MessageBuses.RabbitMq;
 using NotifyHub.Infrastructure.Services.SMSs;
 using NotifyHub.Shared.Utility.AppSettings;
@@ -25,21 +26,21 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("NotifyHub"));
         });
 
-        services.AddTransient<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
 
         services.AddSingleton<ISmsProvider, KavenegarProvider>();
         services.AddSingleton<ISmsProvider, SmsIrProvider>();
         services.AddSingleton<INotificationSender, SmsService>();
 
         services.AddSingleton<IEmailProvider, LiaraEmailService>();
-        services.AddSingleton<EmailService>();
+        services.AddSingleton<INotificationSender, EmailService>();
 
         services.AddSingleton<INotificationSenderFactory, NotificationSenderFactory>();
 
+        services.AddSingleton<IJsonSerializerService, JsonSerializerService>();
+
         services.AddSingleton<RabbitMqConnectionManager>();
         services.AddScoped<IMessageBusService, RabbitMqService>();
-
-        services.AddScoped<DependencyHub>();
 
         return services;
     }

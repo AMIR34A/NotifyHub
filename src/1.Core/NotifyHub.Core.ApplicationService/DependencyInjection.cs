@@ -1,7 +1,8 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using MediatR;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NotifyHub.Core.ApplicationService.Notifications.Events;
-using NotifyHub.Infrastructure.Services;
+using NotifyHub.Infrastructure.Services.Mediator.Behaviors;
 
 namespace NotifyHub.Core.ApplicationService;
 
@@ -12,6 +13,7 @@ public static class DependencyInjection
         services.AddMediatR(configure =>
         {
             configure.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
+            configure.AddOpenBehavior(typeof(LogBehavior<,>));
         });
 
         services.AddHostedService<NotificationReceivedHandler>();
