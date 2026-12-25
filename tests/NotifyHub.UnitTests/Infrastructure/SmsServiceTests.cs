@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Moq;
 using NotifyHub.Core.Contracts.Services;
-using NotifyHub.Core.Domain.Exceptions;
 using NotifyHub.Core.Domain.Notifications;
 using NotifyHub.Infrastructure.Services.SMSs;
 using NotifyHub.Shared.Utility.Exceptions;
@@ -36,61 +35,61 @@ public class SmsServiceTests
     [InlineData("")]
     [InlineData(" ")]
     [InlineData(null)]
-    public async Task SendAsync_ThrowsServiceException_WhenPayloadIsNullOrEmpty(string? payload)
+    public async Task SendAsync_ReturnsFailure_WhenPayloadIsNullOrEmpty(string? payload)
     {
         // Arrange
 
         // Act
-        Func<Task> func = async () => await _sut.SendAsync("Message", payload!, CancellationToken.None);
+        var result = await _sut.SendAsync("Message", payload!, CancellationToken.None);
 
         // Assert
-        await func.Should().ThrowAsync<ServiceException>();
+        result.Succeed.Should().BeFalse();
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData(null)]
-    public async Task SendAsync_ThrowsServiceException_WhenMessageIsNullOrEmpty(string? message)
+    public async Task SendAsync_ReturnsFailure_WhenMessageIsNullOrEmpty(string? message)
     {
         // Arrange
 
         // Act
-        Func<Task> func = async () => await _sut.SendAsync(message!, "Payload", CancellationToken.None);
+        var result = await _sut.SendAsync(message!, "Payload", CancellationToken.None);
 
         // Assert
-        await func.Should().ThrowAsync<ServiceException>();
+        result.Succeed.Should().BeFalse();
     }
 
     [Fact]
-    public async Task SendAsync_ThrowsServiceException_WhenCanNotDeserializePayload()
+    public async Task SendAsync_ReturnsFailure_WhenCanNotDeserializePayload()
     {
         // Arrange
         _jsonSerializerServiceMock.Setup(s => s.Deserialize<SmsPayload>(It.IsAny<string>()))
             .Returns(() => null);
 
         // Act
-        Func<Task> func = async () => await _sut.SendAsync(It.IsAny<string>(), It.IsAny<string>(), CancellationToken.None);
+        var result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
 
         // Assert
-        await func.Should().ThrowAsync<ServiceException>();
+        result.Succeed.Should().BeFalse();
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData(null)]
-    public async Task SendAsync_ThrowsServiceException_WhenPayloadReceiverIsNullOrEmpty(string? receiver)
+    public async Task SendAsync_ReturnsFailure_WhenPayloadReceiverIsNullOrEmpty(string? receiver)
     {
         // Arrange
         _jsonSerializerServiceMock.Setup(s => s.Deserialize<SmsPayload>(It.IsAny<string>()))
             .Returns(() => new SmsPayload(receiver!));
 
         // Act
-        Func<Task> func = async () => await _sut.SendAsync("Message", "Payload", CancellationToken.None);
+        var result = await _sut.SendAsync("Message", "Payload", CancellationToken.None);
 
         // Assert
-        await func.Should().ThrowAsync<ServiceException>();
+        result.Succeed.Should().BeFalse();
     }
 
     [Fact]

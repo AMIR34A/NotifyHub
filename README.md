@@ -77,6 +77,40 @@ The SMS service uses **Polly** retry policies to handle transient failures when 
 - **SMS** — via an external SMS gateway, with Polly retry on transient errors
 - **Telegram Bot** — via the Telegram Bot API
 
+### SMS providers
+
+SMS delivery is implemented through `ISmsProvider`. Each provider is registered in DI and `SmsService` tries them in registration order until one succeeds.
+
+| Provider | Implementation | Notes |
+|---|---|---|
+| Kavenegar | `KavenegarProvider` | Uses the official Kavenegar SDK |
+| SMS.ir | `SmsIrProvider` | Uses the official SMS.ir SDK |
+| Faraz SMS | `FarazSmsProvider` | Uses the official Faraz SMS REST API at `https://api.farazsms.com` |
+
+Faraz SMS authenticates with the case-sensitive `Api-Key` header and JSON (`Content-Type` / `Accept`: `application/json`). Configure it under `AppSettings:SmsProviders:FarazSms`:
+
+```json
+{
+  "AppSettings": {
+    "SmsProviders": {
+      "FarazSms": {
+        "ApiKey": "<YOUR_API_KEY>",
+        "LineNumber": "<line_number>",
+        "NumberFormat": "english",
+        "BaseUrl": "https://api.farazsms.com",
+        "PatternCode": "<pattern_code>"
+      }
+    }
+  }
+}
+```
+
+- Simple SMS: `POST /ws/v1/sms/simple` with `text`, `recipients`, `line_number`, and `number_format`
+- Pattern / OTP SMS: `POST /ws/v1/sms/pattern` with `code`, `attributes`, `recipient`, `line_number`, and `number_format`
+- Balance: `GET /ws/v1/account/balance`
+
+Docs: [https://docs.farazsms.com](https://docs.farazsms.com) · Website: [https://farazsms.com](https://farazsms.com)
+
 ---
 
 ## Purpose
