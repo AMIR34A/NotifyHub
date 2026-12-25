@@ -30,6 +30,8 @@ public static class DependencyInjection
 
         services.AddSingleton<ISmsProvider, KavenegarProvider>();
         services.AddSingleton<ISmsProvider, SmsIrProvider>();
+        services.AddSingleton<FarazSmsProvider>();
+        services.AddSingleton<ISmsProvider>(sp => sp.GetRequiredService<FarazSmsProvider>());
         services.AddSingleton<INotificationSender, SmsService>();
 
         services.AddSingleton<IEmailProvider, LiaraEmailService>();

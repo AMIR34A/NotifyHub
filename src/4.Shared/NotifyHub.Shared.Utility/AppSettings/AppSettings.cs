@@ -22,6 +22,8 @@ public sealed class SmsProviders
     public required KavenegarOptions Kavenegar { get; set; }
 
     public required SmsIrOptions SmsIr { get; set; }
+
+    public required FarazSmsOptions FarazSms { get; set; }
 }
 
 public sealed class EmailProviders
